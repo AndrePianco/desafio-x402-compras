@@ -1,0 +1,1 @@
+{"name":"buyer","version":"1.0.0","private":true,"type":"module","dependencies":{"@aws-sdk/client-bedrock-runtime":"^3.1185.0","@aws-sdk/client-dynamodb":"^3.1185.0","@aws-sdk/client-kms":"^3.1185.0","@aws-sdk/lib-dynamodb":"^3.1185.0","@x402/core":"^2.33.0","@x402/evm":"^2.33.0","@x402/fetch":"^2.33.0","viem":"^2.58.10","zod":"^4.6.7"}}

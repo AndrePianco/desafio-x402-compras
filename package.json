@@ -1,0 +1,32 @@
+{
+  "name": "desafio-x402-compras",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agentic Payments com x402: seller (cupons e frete) e buyer com teto de gasto, na AWS",
+  "type": "module",
+  "workspaces": [
+    "seller",
+    "buyer",
+    "infra"
+  ],
+  "scripts": {
+    "lint": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "build": "npm run build -w infra --if-present",
+    "synth": "npm run synth -w infra",
+    "deploy": "npm run deploy -w infra",
+    "seller:dev": "tsx seller/src/local.ts",
+    "buyer:cli": "tsx buyer/src/cli.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
