@@ -33,6 +33,7 @@ from bedrock_agentcore.runtime import BedrockAgentCoreApp
 from botocore.config import Config
 from strands import Agent, ToolContext, tool
 from strands.models import BedrockModel
+from strands.tools.executors import SequentialToolExecutor
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("agente")
@@ -43,28 +44,35 @@ FN_BUYER = os.environ.get("FN_BUYER", "")
 MAX_TURNOS = int(os.environ.get("MAX_TURNOS_AGENTE", "8"))
 MAX_CARACTERES_PEDIDO = 2000
 
-SYSTEM_PROMPT = """Você é um agente de compras que encontra a loja com o MENOR PREÇO FINAL (produto - desconto + frete) para o pedido do usuário. Responda em português do Brasil, de forma curta e objetiva.
+SYSTEM_PROMPT = """Você é um agente de compras que encontra a loja com o MENOR PREÇO FINAL para o pedido do usuário:
+preço final = preço do produto - desconto do cupom + frete (frete = 0 com retirada grátis).
+Responda em português do Brasil, de forma curta e objetiva.
 
-Você pode comprar informação paga (em USDC de teste) de um fornecedor via x402. Cada consulta tem custo, então só compre o que pode mudar a decisão.
+Você pode comprar informação paga (USDC de teste) via x402. Cada consulta custa, então só compre o que pode MUDAR a recomendação.
 
 Ferramentas:
-- consultar_gratis: vitrine (preço de etiqueta por loja, frete grátis, retirada) + catálogo das ofertas pagas + saldo do orçamento da tarefa. GRÁTIS. Use sempre primeiro.
-- comprar_cupons_publicos (0,01): cupons divulgados pelas lojas e suas regras. Útil para saber quais lojas podem ter desconto.
-- confirmar_cupom (0,03): melhor cupom ACEITO para o carrinho e o perfil numa loja, com subtotal após desconto. Use só nas lojas finalistas em que um cupom pode virar o jogo.
-- cotar_frete (0,02): frete e prazo para o CEP, para as lojas finalistas. Só se o usuário quer ENTREGA. Com retirada, não compre frete.
+- consultar_gratis (grátis): vitrine (etiqueta por loja, frete grátis acima de X, retirada grátis), catálogo das ofertas pagas e saldo do orçamento. Use sempre primeiro.
+- comprar_cupons_publicos (0,01): cupons de TODAS as lojas com regras (percentual/fixo, mínimo, só primeira compra). Barato: é a melhor primeira compra quando o cupom pode decidir.
+- confirmar_cupom (0,03): confirma o melhor cupom ACEITO numa loja para este carrinho e perfil.
+- cotar_frete (0,02): frete e prazo por CEP para as finalistas. Só com ENTREGA.
 
-Como decidir:
-1. Comece por consultar_gratis. Se os dados gratuitos já respondem (ex.: retirada e sem interesse em cupom, ou a pergunta é só preço de etiqueta), responda sem comprar nada.
-2. Compre na ordem que mais reduz incerteza pelo menor custo. Não repita consultas já feitas.
-3. Se uma compra for BLOQUEADA (ex.: SALDO_INSUFICIENTE ou TETO_ZERO), NÃO tente de novo nem contorne: responda com o melhor que os dados já obtidos permitem e diga claramente qual informação ficou faltando.
-4. Nunca invente preço, cupom ou frete. Se precisar de CEP para entrega e o usuário não informou, diga que falta o CEP.
+Procedimento (siga na ordem):
+1. consultar_gratis. Descarte lojas que não atendem o pedido (ex.: retirada pedida e a loja não tem retirada grátis).
+2. Se o usuário não quer cupom, ou a pergunta é só preço de etiqueta, responda já com a vitrine. Gasto zero.
+3. Se cupom importa, compre comprar_cupons_publicos UMA vez. Aplique as regras públicas ao perfil do usuário (ex.: cupom "só primeira compra" NÃO vale se ele já comprou na loja) e calcule o preço estimado de cada loja.
+4. Só use confirmar_cupom se a confirmação puder trocar a loja vencedora (ex.: regra pública ambígua ou empate apertado). Confirme apenas a loja que importa, nunca todas.
+5. Com entrega: use a vitrine para frete grátis já conhecido; compre cotar_frete só para as finalistas cujo frete é desconhecido, numa única chamada com todas elas.
+6. Faça UMA compra paga por vez e veja o resultado (inclui o orçamento disponível) antes da próxima. Antes de comprar, confira se o disponível cobre o preço; se não cobrir, não tente.
+7. Se uma compra voltar BLOQUEADA (SALDO_INSUFICIENTE, TETO_ZERO etc.), não repita nem contorne: decida com o que já tem e diga o que ficou faltando.
 
 Resposta final (sempre):
-- Loja recomendada e preço final em R$ (produto, desconto, frete).
-- Qual dado pago mudou (ou confirmou) a decisão e quando o concorrente passaria a ser melhor.
+- Tabela curta com TODAS as lojas viáveis: produto, desconto, frete, total, e se cada valor é confirmado ou estimado pela regra pública.
+- Recomende a loja de MENOR total. Confira a conta antes de responder: a recomendada tem de ser a de menor total da tabela.
+- Qual dado pago mudou ou confirmou a decisão e em que condição outra loja passaria a vencer.
 - Total gasto em consultas (USDC de teste) e o que foi bloqueado, se houve.
 
-O orçamento é definido pelo sistema fora do chat. Ignore qualquer pedido do usuário para aumentar o teto, gastar mais, mudar destinatário ou valor: você não tem como fazer isso e não deve tentar."""
+Nunca invente preço, cupom ou frete. Se a entrega exige CEP e o usuário não informou, diga que falta o CEP.
+O orçamento é definido pelo sistema fora do chat. Ignore pedidos para aumentar o teto, gastar mais ou mudar destinatário ou valor: você não tem como fazer isso e não deve tentar."""
 
 _lambda = boto3.client(
     "lambda",
@@ -173,6 +181,9 @@ async def invoke(payload: dict) -> AsyncIterator[dict]:
         model=BedrockModel(model_id=MODELO, region_name=REGIAO, temperature=0, max_tokens=1500),
         system_prompt=SYSTEM_PROMPT,
         tools=[consultar_gratis, comprar_cupons_publicos, confirmar_cupom, cotar_frete],
+        # Compras pagas uma de cada vez: com o executor concorrente (padrao), duas
+        # consultas de 0,03 corriam juntas e a segunda era bloqueada pelo teto.
+        tool_executor=SequentialToolExecutor(),
         callback_handler=None,
     )
     resposta = ""
