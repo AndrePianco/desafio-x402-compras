@@ -41,20 +41,47 @@ export function criarApp(cfg: ConfigSeller) {
     description: descricao,
     mimeType: "application/json",
   });
-  const servidor = new x402ResourceServer(new HTTPFacilitatorClient({ url: cfg.facilitatorUrl })).register(
-    REDE,
-    new ExactEvmScheme(),
-  );
-  app.use(
-    paymentMiddleware(
-      {
-        "GET /agregador/cupons": preco("0.01", "Cupons publicos de varias lojas"),
-        "POST /loja/cupons/aplicaveis": preco("0.03", "Melhor cupom aceito para carrinho e perfil"),
-        "POST /entregas/cotacoes": preco("0.02", "Frete e prazo para o CEP"),
+  // Timeout curto: o API Gateway corta em 29 s e verify + settle precisam caber nisso.
+  const servidor = new x402ResourceServer(
+    new HTTPFacilitatorClient({ url: cfg.facilitatorUrl, timeoutMs: 20_000 }),
+  ).register(REDE, new ExactEvmScheme());
+
+  // Sincronizacao com o facilitador (GET /supported) feita por NOS, com await.
+  // A do middleware roda em segundo plano: na Lambda o ambiente congela com o
+  // fetch pela metade e, ao acordar, a requisicao paga falha sem 402.
+  let pronto = false;
+  let emAndamento: Promise<void> | null = null;
+  const preparar = () => {
+    if (pronto) return Promise.resolve();
+    emAndamento ??= servidor.initialize().then(
+      () => {
+        pronto = true;
       },
-      servidor,
-    ),
-  );
+      (e: unknown) => {
+        emAndamento = null;
+        throw e;
+      },
+    );
+    return emAndamento;
+  };
+
+  const rotas = {
+    "GET /agregador/cupons": preco("0.01", "Cupons publicos de varias lojas"),
+    "POST /loja/cupons/aplicaveis": preco("0.03", "Melhor cupom aceito para carrinho e perfil"),
+    "POST /entregas/cotacoes": preco("0.02", "Frete e prazo para o CEP"),
+  };
+  const pagas = new Set(Object.keys(rotas));
+  app.use(async (req, res, next) => {
+    if (!pagas.has(`${req.method} ${req.path}`)) return next();
+    try {
+      await preparar();
+      next();
+    } catch (e) {
+      console.error(JSON.stringify({ tipo: "facilitador_indisponivel", erro: String(e) }));
+      res.status(503).json({ erro: "FACILITADOR_INDISPONIVEL" });
+    }
+  });
+  app.use(paymentMiddleware(rotas, servidor, undefined, undefined, false));
 
   // Daqui para baixo o pagamento ja foi verificado pelo middleware.
   app.get("/agregador/cupons", (req, res) => res.json({ cupons: listarCupons(req.query.loja as string | undefined) }));
@@ -68,5 +95,5 @@ export function criarApp(cfg: ConfigSeller) {
     if (!p.success) return res.status(400).json({ erro: "CORPO_INVALIDO" });
     res.json({ cotacoes: cotarFrete(p.data.cep, p.data.finalistas) });
   });
-  return app;
+  return Object.assign(app, { preparar });
 }
