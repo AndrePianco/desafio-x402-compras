@@ -80,6 +80,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read # upload-sarif le o workflow run
       security-events: write # upload SARIF to code scanning
     container:
       image: semgrep/semgrep:1.187.0@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062
@@ -89,18 +90,31 @@ jobs:
           persist-credentials: false
       # Everything goes to SARIF and shows up as PR annotations (warning mode)...
       - run: semgrep scan --metrics=off --config p/default --config .semgrep/ --sarif-output=semgrep.sarif
+      # O code scanning ignora "suppressions" do SARIF e abriria alerta para linhas com
+      # nosemgrep (ja revisadas no codigo). Tiramos os achados suprimidos antes do upload.
+      - name: Remove achados suprimidos com nosemgrep
+        if: always() && hashFiles('semgrep.sarif') != ''
+        run: |
+          jq '.runs[].results |= map(select((.suppressions // []) | length == 0))' semgrep.sarif > semgrep.filtrado.sarif
+          mv semgrep.filtrado.sarif semgrep.sarif
+      # Repo privado sem GitHub Advanced Security nao aceita SARIF: o upload e best-effort.
       - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: always() && hashFiles('semgrep.sarif') != ''
+        continue-on-error: true
         with:
           sarif_file: semgrep.sarif
           category: semgrep
       # ...but only ERROR severity blocks the merge.
-      - run: semgrep scan --metrics=off --config p/default --config .semgrep/ --severity ERROR --error
+      - if: always()
+        run: semgrep scan --metrics=off --config p/default --config .semgrep/ --severity ERROR --error
 
   secrets:
     name: secrets
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # gitleaks lista os commits do PR
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -123,7 +137,8 @@ jobs:
 
   dependency-review:
     name: dependency-review
-    if: github.event_name == 'pull_request'
+    # A API de dependency review exige Advanced Security em repo privado.
+    if: github.event_name == 'pull_request' && !github.event.repository.private
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

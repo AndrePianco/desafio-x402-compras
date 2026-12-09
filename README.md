@@ -228,7 +228,7 @@ preço de etiqueta" com a escolha do agente nos mesmos carrinhos simulados. _TOD
 ## 10. Remoção
 
 ```powershell
-npm run destroy -w infra
+npm run destroy
 ```
 
 A chave KMS entra em exclusão pendente de 7 dias.
