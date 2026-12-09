@@ -1,0 +1,43 @@
+:root {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #1c2333;
+  background: #f4f6fb;
+}
+body { margin: 0; }
+.marca { text-align: center; font-size: 1.3rem; margin: 1.5rem 0 0.5rem; }
+.painel header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.8rem 1.5rem; background: #1c2333; color: #fff;
+}
+.painel header h1 { font-size: 1.1rem; margin: 0; }
+.painel header .link { color: #9fc3ff; }
+main { max-width: 880px; margin: 1.5rem auto; padding: 0 1rem; display: grid; gap: 1rem; }
+.cartao { background: #fff; border-radius: 10px; padding: 1.2rem; box-shadow: 0 1px 3px #0001; }
+.cartao h2 { font-size: 1rem; margin: 0 0 0.8rem; display: flex; gap: 0.5rem; align-items: center; }
+label { font-weight: 600; display: block; margin-bottom: 0.4rem; }
+textarea, input { width: 100%; box-sizing: border-box; font: inherit; padding: 0.6rem; border: 1px solid #ccd3e0; border-radius: 6px; }
+.linha { display: flex; gap: 0.5rem; align-items: center; }
+.linha input { width: 8rem; }
+button { font: inherit; cursor: pointer; border-radius: 6px; border: 1px solid #ccd3e0; background: #fff; padding: 0.45rem 0.8rem; }
+button:disabled { opacity: 0.6; cursor: default; }
+.primario { background: #2456d6; color: #fff; border: none; padding: 0.6rem 1.2rem; margin-top: 0.8rem; }
+.link { background: none; border: none; color: #2456d6; padding: 0; text-align: left; }
+.chip { font-size: 0.8rem; padding: 0.2rem 0.6rem; border-radius: 99px; }
+.exemplos { display: flex; gap: 0.4rem; margin: 0.5rem 0; }
+details { margin: 0.6rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+.nota { color: #5b6478; font-size: 0.85rem; }
+.aviso { color: #a23b00; }
+.erro { color: #a23b00; padding: 2rem; }
+.selo { font-size: 0.75rem; background: #eef2fb; border-radius: 99px; padding: 0.1rem 0.6rem; font-weight: 500; }
+.passos { padding-left: 1.2rem; display: grid; gap: 0.35rem; font-size: 0.9rem; }
+.passos code { display: block; color: #5b6478; font-size: 0.78rem; word-break: break-all; }
+.preco { font-size: 0.75rem; color: #2456d6; }
+.resultado { list-style: none; margin-left: -1.2rem; padding-left: 1.2rem; border-left: 2px solid #dfe5f1; }
+.st-PAGA { color: #19733a; font-weight: 600; }
+.st-BLOQUEADA { color: #a23b00; font-weight: 600; }
+.st-FALHOU { color: #8a1c1c; font-weight: 600; }
+.resposta { white-space: pre-wrap; background: #f7f9fd; border-radius: 8px; padding: 0.9rem; margin: 0.8rem 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+th, td { text-align: left; padding: 0.35rem; border-bottom: 1px solid #eef1f6; }
+.historico { list-style: none; padding: 0; display: grid; gap: 0.5rem; }

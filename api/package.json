@@ -1,0 +1,18 @@
+{
+  "name": "api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lambdas da API do agente (Cognito): tarefas em streaming, consultas e teto de gasto",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-agentcore": "^3.1185.0",
+    "@aws-sdk/client-dynamodb": "^3.1185.0",
+    "@aws-sdk/lib-dynamodb": "^3.1185.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.145"
+  }
+}

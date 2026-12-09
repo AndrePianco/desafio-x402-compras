@@ -45,3 +45,14 @@ export function cotarFrete(cep: string, finalistas: { loja: string; subtotal: nu
     return { loja: f.loja, frete: gratis ? 0 : cfg.base + (sul ? 5 : 0), prazoDias: cfg.prazoDias + (sul ? 1 : 0) };
   });
 }
+
+/** Vitrine GRATUITA: preco de etiqueta e politica publica de entrega. Sem cupons nem frete por CEP. */
+export function vitrine() {
+  return lojas.map((l) => ({
+    loja: l.id,
+    nome: l.nome,
+    precos: l.precos,
+    freteGratisAcima: l.freteGratisAcima,
+    retiradaGratis: l.retiradaGratis,
+  }));
+}
