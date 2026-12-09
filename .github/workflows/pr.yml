@@ -90,6 +90,13 @@ jobs:
           persist-credentials: false
       # Everything goes to SARIF and shows up as PR annotations (warning mode)...
       - run: semgrep scan --metrics=off --config p/default --config .semgrep/ --sarif-output=semgrep.sarif
+      # O code scanning ignora "suppressions" do SARIF e abriria alerta para linhas com
+      # nosemgrep (ja revisadas no codigo). Tiramos os achados suprimidos antes do upload.
+      - name: Remove achados suprimidos com nosemgrep
+        if: always() && hashFiles('semgrep.sarif') != ''
+        run: |
+          jq '.runs[].results |= map(select((.suppressions // []) | length == 0))' semgrep.sarif > semgrep.filtrado.sarif
+          mv semgrep.filtrado.sarif semgrep.sarif
       # Repo privado sem GitHub Advanced Security nao aceita SARIF: o upload e best-effort.
       - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: always() && hashFiles('semgrep.sarif') != ''
