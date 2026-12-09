@@ -41,6 +41,7 @@ export class X402ComprasStack extends cdk.Stack {
       agenteRuntimeArn: agente.runtime.attrAgentRuntimeArn,
       origens,
       sellerUrl: seller.api.url,
+      chaveBuyer: buyer.chave,
     });
 
     frontend?.publicar({

@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import {
   detalharTarefa,
   executarTarefa,
+  lerCarteira,
   lerTeto,
   listarTarefas,
   salvarTeto,
+  type Carteira,
   type Compra,
   type Evento,
   type ResumoTarefa,
@@ -40,7 +42,19 @@ export default function Painel({ email, aoSair }: { email: string; aoSair: () =>
   const [resumo, setResumo] = useState<{ tarefa_id?: string; teto?: string; gasto?: string; compras?: Compra[] }>({});
   const [historico, setHistorico] = useState<ResumoTarefa[]>([]);
 
-  const recarregar = () => listarTarefas().then(setHistorico).catch(() => undefined);
+  const [carteira, setCarteira] = useState<Carteira | null>(null);
+  const [lendoCarteira, setLendoCarteira] = useState(false);
+  const atualizarCarteira = () => {
+    setLendoCarteira(true);
+    lerCarteira()
+      .then(setCarteira)
+      .catch(() => undefined)
+      .finally(() => setLendoCarteira(false));
+  };
+  const recarregar = () => {
+    listarTarefas().then(setHistorico).catch(() => undefined);
+    atualizarCarteira();
+  };
   useEffect(() => {
     lerTeto()
       .then((t) => {
@@ -106,6 +120,24 @@ export default function Painel({ email, aoSair }: { email: string; aoSair: () =>
       </header>
 
       <main>
+        <section className="cartao carteira">
+          <div>
+            <div className="rotulo">Carteira do comprador · Base Sepolia</div>
+            <div className="saldo">
+              {carteira ? Number(carteira.saldo_usdc).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 6 }) : "…"}
+              <span> USDC de teste</span>
+            </div>
+            {carteira && (
+              <a className="nota" href={carteira.explorador} target="_blank" rel="noreferrer">
+                {carteira.endereco.slice(0, 6)}…{carteira.endereco.slice(-4)} · ver no Basescan
+              </a>
+            )}
+          </div>
+          <button onClick={atualizarCarteira} disabled={lendoCarteira}>
+            {lendoCarteira ? "Lendo…" : "Atualizar"}
+          </button>
+        </section>
+
         <section className="cartao">
           <label htmlFor="pedido">Pedido</label>
           <textarea id="pedido" rows={3} value={pedido} onChange={(e) => setPedido(e.target.value)} />

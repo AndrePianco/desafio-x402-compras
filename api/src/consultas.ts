@@ -1,5 +1,6 @@
 import { GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
+import { lerCarteira } from "./carteira.js";
 import { cabecalhosCors, db, env, TETO_MAXIMO, tetoDeTexto, tetoDoUsuario, usdc, usuarioDoToken } from "./comum.js";
 
 /**
@@ -7,6 +8,7 @@ import { cabecalhosCors, db, env, TETO_MAXIMO, tetoDeTexto, tetoDoUsuario, usdc,
  * PUT  /config          -> define o teto (Opcoes avancadas / CLI). Unica via de mudar o teto.
  * GET  /tarefas         -> ultimas tarefas do usuario
  * GET  /tarefas/{id}    -> tarefa + registro de compras (autorizadas e bloqueadas)
+ * GET  /carteira        -> endereco e saldo USDC (Base Sepolia) da carteira do buyer
  */
 export async function handler(evento: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
   const headers = { "Content-Type": "application/json", ...cabecalhosCors(evento) };
@@ -15,6 +17,8 @@ export async function handler(evento: APIGatewayProxyEvent): Promise<APIGatewayP
   if (!userId) return r(401, { erro: "Nao autenticado." });
 
   try {
+    if (evento.resource === "/carteira") return r(200, await lerCarteira(env("KMS_KEY_ID")));
+
     if (evento.resource === "/config") {
       if (evento.httpMethod === "PUT") {
         let corpo: { teto_usdc?: unknown };

@@ -3,6 +3,7 @@ import * as apigw from "aws-cdk-lib/aws-apigateway";
 import * as cognito from "aws-cdk-lib/aws-cognito";
 import * as nodejs from "aws-cdk-lib/aws-lambda-nodejs";
 import * as iam from "aws-cdk-lib/aws-iam";
+import type * as kms from "aws-cdk-lib/aws-kms";
 import * as path from "node:path";
 import { Construct } from "constructs";
 import { funcaoNode, RAIZ } from "./comum";
@@ -13,6 +14,8 @@ export interface ApiProps {
   agenteRuntimeArn: string;
   origens: string[];
   sellerUrl: string;
+  /** Chave KMS do buyer: a API so le a chave PUBLICA (saldo da carteira). */
+  chaveBuyer: kms.IKey;
 }
 
 /**
@@ -82,7 +85,11 @@ export class Api extends Construct {
     dados.tarefas.grant(tarefas, "dynamodb:PutItem", "dynamodb:UpdateItem");
     dados.compras.grant(tarefas, "dynamodb:Query");
 
-    const consultas = funcaoNode(this, "Consultas", "api/src/consultas.ts", { environment: comuns });
+    const consultas = funcaoNode(this, "Consultas", "api/src/consultas.ts", {
+      environment: { ...comuns, KMS_KEY_ID: props.chaveBuyer.keyId },
+    });
+    // Saldo da carteira: so a chave publica. kms:Sign segue exclusivo da role de pagamento.
+    props.chaveBuyer.grant(consultas, "kms:GetPublicKey");
     dados.config.grant(consultas, "dynamodb:GetItem", "dynamodb:PutItem");
     dados.tarefas.grant(consultas, "dynamodb:GetItem", "dynamodb:Query");
     dados.compras.grant(consultas, "dynamodb:Query");
@@ -136,6 +143,7 @@ export class Api extends Construct {
     const rConfig = this.restApi.root.addResource("config");
     rConfig.addMethod("GET", iConsultas, protegido);
     rConfig.addMethod("PUT", iConsultas, protegido);
+    this.restApi.root.addResource("carteira").addMethod("GET", iConsultas, protegido);
 
     // Frontend na mesma API (a SCP da conta nega CloudFront). Publico: so arquivos estaticos.
     const dist = path.join(RAIZ, "frontend/dist");

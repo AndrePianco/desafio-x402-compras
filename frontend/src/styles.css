@@ -41,3 +41,7 @@ summary { cursor: pointer; font-weight: 600; }
 table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
 th, td { text-align: left; padding: 0.35rem; border-bottom: 1px solid #eef1f6; }
 .historico { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+.carteira { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.carteira .rotulo { font-size: 0.8rem; color: #5b6478; text-transform: uppercase; letter-spacing: 0.04em; }
+.carteira .saldo { font-size: 1.8rem; font-weight: 700; margin: 0.2rem 0; }
+.carteira .saldo span { font-size: 0.9rem; font-weight: 500; color: #5b6478; }
