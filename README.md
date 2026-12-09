@@ -7,7 +7,7 @@ com a loja vencedora, o preço final e o total gasto. O projeto cobre os dois la
 **seller** (API paga) e o **buyer** (agente com carteira em **AWS KMS**).
 
 Stack: Bedrock (Claude Haiku 4.5), agente **Strands** no **Bedrock AgentCore Runtime**, Lambdas
-em TypeScript, DynamoDB, Cognito (somente por convite), API Gateway, S3 + CloudFront e **AWS CDK**,
+em TypeScript, DynamoDB, Cognito (somente por convite), API Gateway e **AWS CDK**,
 tudo em `us-east-1`.
 
 > Dados de negócio **fictícios** (lojas A, B e C, fone `fone-bt-x1`). Pagamentos em **USDC de teste**.
@@ -33,7 +33,7 @@ tudo em `us-east-1`.
 
 ```mermaid
 flowchart TD
-    U([Usuário convidado]) --> FE["Frontend React (S3 + CloudFront)<br/>Amplify Authenticator · hideSignUp"]
+    U([Usuário convidado]) --> FE["Frontend React (servido em /prod/app/ pela API)<br/>Amplify Authenticator · hideSignUp"]
     FE -- "login SRP" --> COG["Cognito<br/>AllowAdminCreateUserOnly"]
     FE -- "Bearer access token" --> API
 
@@ -165,6 +165,12 @@ npm run deploy -- -c payTo=0xSEU_ENDERECO_PUBLICO
 Saídas em `infra/cdk-outputs.json`: `FrontendUrl`, `ApiUrl`, `SellerUrl`, `UserPoolId`,
 `UserPoolClientId`, `BuyerKmsKeyId` e `BuyerFunction`.
 
+> **Frontend sem CloudFront.** A organização desta conta tem uma SCP que nega
+> `cloudfront:CreateOriginAccessControl`. Por isso o frontend é servido pela própria API do
+> agente, em `GET /prod/app/` (Lambda `api/src/site.ts` com o `frontend/dist` embutido). A
+> rota é pública, mas só entrega arquivos estáticos e um `config.json` com ids públicos. Em
+> conta sem essa restrição, `-c frontend=cloudfront` também publica em S3 + CloudFront.
+
 Depois do deploy:
 
 ```powershell
@@ -174,7 +180,7 @@ aws cognito-idp admin-create-user --user-pool-id <UserPoolId> --username voce@ex
   --user-attributes Name=email,Value=voce@exemplo.com Name=email_verified,Value=true
 ```
 
-**Acionar sem nada local ligado:** abra a `FrontendUrl` (CloudFront), entre com a conta
+**Acionar sem nada local ligado:** abra a `FrontendUrl` (`.../prod/app/`), entre com a conta
 convidada e execute a tarefa. Pela CLI, que só chama a API na AWS:
 
 ```powershell
@@ -182,7 +188,7 @@ $env:COGNITO_SENHA = "<senha>"
 npm run tarefa -- --email voce@exemplo.com --teto 0.05 "Onde o fone fone-bt-x1 sai mais barato com entrega para o CEP 01310100? É minha primeira compra na loja B."
 ```
 
-Frontend local contra a AWS: `.\scripts\configurar-frontend.ps1; npm run dev:frontend`.
+Frontend local contra a AWS: `.\scripts\configurar-frontend.ps1; npm run dev:frontend` e abra `http://localhost:5173/prod/app/`.
 
 ---
 

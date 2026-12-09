@@ -1,15 +1,18 @@
 import * as cdk from "aws-cdk-lib";
 import * as apigw from "aws-cdk-lib/aws-apigateway";
 import * as cognito from "aws-cdk-lib/aws-cognito";
+import * as nodejs from "aws-cdk-lib/aws-lambda-nodejs";
 import * as iam from "aws-cdk-lib/aws-iam";
+import * as path from "node:path";
 import { Construct } from "constructs";
-import { funcaoNode } from "./comum";
+import { funcaoNode, RAIZ } from "./comum";
 import type { Dados } from "./dados";
 
 export interface ApiProps {
   dados: Dados;
   agenteRuntimeArn: string;
   origens: string[];
+  sellerUrl: string;
 }
 
 /**
@@ -133,5 +136,36 @@ export class Api extends Construct {
     const rConfig = this.restApi.root.addResource("config");
     rConfig.addMethod("GET", iConsultas, protegido);
     rConfig.addMethod("PUT", iConsultas, protegido);
+
+    // Frontend na mesma API (a SCP da conta nega CloudFront). Publico: so arquivos estaticos.
+    const dist = path.join(RAIZ, "frontend/dist");
+    const site = funcaoNode(this, "Site", "api/src/site.ts", {
+      environment: {
+        USER_POOL_ID: this.userPool.userPoolId,
+        USER_POOL_CLIENT_ID: this.client.userPoolClientId,
+        SELLER_URL: props.sellerUrl,
+      },
+      bundling: {
+        minify: true,
+        sourceMap: false,
+        target: "node22",
+        format: nodejs.OutputFormat.ESM,
+        externalModules: [],
+        mainFields: ["module", "main"],
+        banner: "import { createRequire } from 'module'; const require = createRequire(import.meta.url);",
+        // Copia frontend/dist para <pacote>/site (se existir; no CI o synth roda sem build).
+        commandHooks: {
+          beforeBundling: () => [],
+          beforeInstall: () => [],
+          afterBundling: (_entrada: string, saida: string) => [
+            `node "${path.join(RAIZ, "infra/copiar-site.cjs")}" "${dist}" "${path.join(saida, "site")}"`,
+          ],
+        },
+      },
+    });
+    const iSite = new apigw.LambdaIntegration(site);
+    const rApp = this.restApi.root.addResource("app");
+    rApp.addMethod("GET", iSite);
+    rApp.addResource("{proxy+}").addMethod("GET", iSite);
   }
 }

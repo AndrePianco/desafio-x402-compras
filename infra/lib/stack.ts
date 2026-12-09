@@ -15,7 +15,8 @@ import { Seller } from "./seller";
  *   -c payTo=0x...            endereco PUBLICO do seller (obrigatorio)
  *   -c facilitador=https://x402.org/facilitator
  *   -c modelo=us.anthropic.claude-haiku-4-5-20251001-v1:0
- *   -c frontend=false         pula S3/CloudFront (frontend local)
+ *   -c frontend=cloudfront    tambem publica em S3 + CloudFront (a SCP desta conta nega CloudFront;
+ *                             por padrao o frontend e servido pela propria API em /app/)
  */
 export class X402ComprasStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -26,16 +27,21 @@ export class X402ComprasStack extends cdk.Stack {
     if (!/^0x[0-9a-fA-F]{40}$/.test(payTo)) throw new Error("Contexto payTo invalido (endereco 0x...)");
     const facilitador = ctx("facilitador") ?? "https://x402.org/facilitator";
     const modeloId = ctx("modelo") ?? "us.anthropic.claude-haiku-4-5-20251001-v1:0";
-    const comFrontend = ctx("frontend") !== "false";
+    const comCloudFront = ctx("frontend") === "cloudfront";
 
     const dados = new Dados(this, "Dados");
     const seller = new Seller(this, "Seller", { payTo, facilitatorUrl: facilitador });
     const buyer = new Buyer(this, "Buyer", { dados, sellerUrl: seller.api.url, payTo });
     const agente = new Agente(this, "Agente", { modeloId, buyer: buyer.funcao });
 
-    const frontend = comFrontend ? new Frontend(this, "Frontend") : undefined;
+    const frontend = comCloudFront ? new Frontend(this, "Frontend") : undefined;
     const origens = ["http://localhost:5173", ...(frontend ? [frontend.url] : [])];
-    const api = new Api(this, "Api", { dados, agenteRuntimeArn: agente.runtime.attrAgentRuntimeArn, origens });
+    const api = new Api(this, "Api", {
+      dados,
+      agenteRuntimeArn: agente.runtime.attrAgentRuntimeArn,
+      origens,
+      sellerUrl: seller.api.url,
+    });
 
     frontend?.publicar({
       region: this.region,
@@ -55,6 +61,6 @@ export class X402ComprasStack extends cdk.Stack {
     saida("AgenteRuntimeArn", agente.runtime.attrAgentRuntimeArn);
     saida("TabelaTarefas", dados.tarefas.tableName);
     saida("TabelaCompras", dados.compras.tableName);
-    if (frontend) saida("FrontendUrl", frontend.url);
+    saida("FrontendUrl", frontend ? frontend.url : `${api.restApi.url}app/`);
   }
 }
