@@ -7,22 +7,32 @@
   "workspaces": [
     "seller",
     "buyer",
-    "infra"
+    "api",
+    "infra",
+    "frontend"
   ],
   "scripts": {
-    "lint": "tsc --noEmit -p tsconfig.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "npm run typecheck && npm run lint:py",
+    "lint:py": "cd agent && py -m uv run ruff check . && py -m uv run ruff format --check .",
+    "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck -w api -w infra -w frontend",
     "test": "vitest run",
-    "build": "npm run build -w infra --if-present",
+    "build": "npm run build -w frontend",
     "synth": "npm run synth -w infra",
     "deploy": "npm run deploy -w infra",
     "seller:dev": "tsx seller/src/local.ts",
-    "buyer:cli": "tsx buyer/src/cli.ts"
+    "dev:frontend": "npm run dev -w frontend",
+    "tarefa": "tsx scripts/tarefa.ts",
+    "primeira-compra": "tsx scripts/primeira-compra.ts",
+    "endereco-buyer": "tsx scripts/endereco-buyer.ts"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "^3.1187.0",
+    "@aws-sdk/client-dynamodb": "^3.1187.0",
+    "@aws-sdk/client-lambda": "^3.1187.0",
+    "@aws-sdk/lib-dynamodb": "^3.1187.0",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
     "tsx": "^4.23.15",

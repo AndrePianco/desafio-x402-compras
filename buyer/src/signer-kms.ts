@@ -1,7 +1,6 @@
 import { GetPublicKeyCommand, KMSClient, SignCommand } from "@aws-sdk/client-kms";
 import { hashTypedData, recoverAddress, serializeSignature, type Hex } from "viem";
 import { publicKeyToAddress } from "viem/accounts";
-import type { Autorizador } from "./autorizador.js";
 
 const N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n; // ordem da curva secp256k1
 
@@ -23,16 +22,16 @@ export function derParaRS(der: Uint8Array): { r: bigint; s: bigint } {
 }
 
 /**
- * Conta viem apoiada em chave AWS KMS (ECC_SECG_P256K1, SIGN_VERIFY).
- * A chave privada nunca sai do KMS. `signTypedData` passa pelo Autorizador
- * ANTES de chamar kms:Sign.
+ * Assinador apoiado em chave AWS KMS (ECC_SECG_P256K1, SIGN_VERIFY).
+ * A chave privada nunca sai do KMS. Este assinador NAO valida nada: o
+ * `comprar()` (comprador.ts) o envolve com o Autorizador, que bloqueia
+ * antes de qualquer chamada a kms:Sign.
  */
-export async function criarSignerKms(kms: KMSClient, keyId: string, autorizador: Autorizador) {
+export async function criarAssinadorKms(kms: KMSClient, keyId: string) {
   const pub = await kms.send(new GetPublicKeyCommand({ KeyId: keyId }));
   // SubjectPublicKeyInfo: os ultimos 65 bytes sao a chave nao comprimida (04 || X || Y)
   const raw = pub.PublicKey!.slice(-65);
-  const hex = ("0x" + Buffer.from(raw).toString("hex")) as Hex;
-  const address = publicKeyToAddress(hex);
+  const address = publicKeyToAddress(("0x" + Buffer.from(raw).toString("hex")) as Hex);
 
   async function assinarDigest(digest: Hex): Promise<Hex> {
     const out = await kms.send(
@@ -45,7 +44,11 @@ export async function criarSignerKms(kms: KMSClient, keyId: string, autorizador:
     );
     const { r, s } = derParaRS(out.Signature!);
     for (const yParity of [0, 1] as const) {
-      const sig = serializeSignature({ r: `0x${r.toString(16).padStart(64, "0")}`, s: `0x${s.toString(16).padStart(64, "0")}`, yParity });
+      const sig = serializeSignature({
+        r: `0x${r.toString(16).padStart(64, "0")}`,
+        s: `0x${s.toString(16).padStart(64, "0")}`,
+        yParity,
+      });
       if ((await recoverAddress({ hash: digest, signature: sig })).toLowerCase() === address.toLowerCase()) return sig;
     }
     throw new Error("Nao foi possivel recuperar o endereco da assinatura KMS");
@@ -53,9 +56,11 @@ export async function criarSignerKms(kms: KMSClient, keyId: string, autorizador:
 
   return {
     address,
-    async signTypedData(td: { domain: Record<string, unknown>; types: Record<string, unknown>; primaryType: string; message: Record<string, unknown> }) {
-      autorizador.autorizar(td); // lanca PagamentoBloqueado antes de qualquer chamada ao KMS
-      return assinarDigest(hashTypedData(td as Parameters<typeof hashTypedData>[0]));
-    },
+    assinar: (td: {
+      domain: Record<string, unknown>;
+      types: Record<string, unknown>;
+      primaryType: string;
+      message: Record<string, unknown>;
+    }) => assinarDigest(hashTypedData(td as Parameters<typeof hashTypedData>[0])),
   };
 }

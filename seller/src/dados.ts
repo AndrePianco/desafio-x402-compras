@@ -5,6 +5,7 @@ export interface Loja {
   nome: string;
   precos: Record<string, number>; // sku -> preco em BRL
   freteGratisAcima: number | null; // null = nunca tem frete gratis
+  retiradaGratis: boolean; // retirada na loja sem custo
 }
 export interface Cupom {
   codigo: string;
@@ -18,9 +19,9 @@ export interface Cupom {
 }
 
 export const lojas: Loja[] = [
-  { id: "A", nome: "Loja A", precos: { "fone-bt-x1": 200 }, freteGratisAcima: 0 },
-  { id: "B", nome: "Loja B", precos: { "fone-bt-x1": 210 }, freteGratisAcima: null },
-  { id: "C", nome: "Loja C", precos: { "fone-bt-x1": 195 }, freteGratisAcima: 250 },
+  { id: "A", nome: "Loja A", precos: { "fone-bt-x1": 200 }, freteGratisAcima: 0, retiradaGratis: false },
+  { id: "B", nome: "Loja B", precos: { "fone-bt-x1": 210 }, freteGratisAcima: null, retiradaGratis: true },
+  { id: "C", nome: "Loja C", precos: { "fone-bt-x1": 195 }, freteGratisAcima: 250, retiradaGratis: true },
 ];
 
 export const cupons: Cupom[] = [

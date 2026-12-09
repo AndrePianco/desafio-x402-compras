@@ -1,0 +1,6 @@
+# Quem aprova mudancas, por pasta.
+*                         @AndrePianco
+/infra/                   @AndrePianco
+/buyer/                   @AndrePianco
+/.github/                 @AndrePianco
+/.semgrep/                @AndrePianco

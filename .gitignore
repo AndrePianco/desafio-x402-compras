@@ -1,5 +1,31 @@
-node_modules/
-cdk.out/
-dist/
+# Segredos e configuracao local
 .env
+.env.*
+!.env.example
 *.pem
+*.key
+frontend/public/config.json
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+npm-debug.log*
+
+# CDK
+cdk.out/
+cdk.context.json
+infra/cdk-outputs.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+
+# Ferramentas / SO
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

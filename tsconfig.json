@@ -7,7 +7,14 @@
     "noEmit": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["seller/src", "buyer/src", "tests", "infra/lib", "infra/bin"]
+  "include": [
+    "seller/src",
+    "buyer/src",
+    "tests",
+    "scripts"
+  ]
 }

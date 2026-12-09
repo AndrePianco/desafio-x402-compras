@@ -3,7 +3,8 @@ import { paymentMiddleware, x402ResourceServer } from "@x402/express";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import { z } from "zod";
-import { cotarFrete, cupomAplicavel, listarCupons } from "./logica.js";
+import { cotarFrete, cupomAplicavel, listarCupons, vitrine } from "./logica.js";
+import { ATUALIZADO_EM } from "./dados.js";
 import { descreverOfertas } from "./ofertas.js";
 
 export const REDE = "eip155:84532" as const; // Base Sepolia
@@ -31,6 +32,9 @@ export function criarApp(cfg: ConfigSeller) {
   // Rotas gratuitas: sem paywall e sem login.
   app.get("/health", (_req, res) => res.json({ ok: true }));
   app.get("/ofertas", (_req, res) => res.json(descreverOfertas(REDE, USDC_BASE_SEPOLIA, cfg.payTo)));
+  app.get("/vitrine", (_req, res) =>
+    res.json({ atualizacao: ATUALIZADO_EM, moeda: "BRL", gratis: true, lojas: vitrine() }),
+  );
 
   const preco = (usd: string, descricao: string) => ({
     accepts: [{ scheme: "exact" as const, price: `$${usd}`, network: REDE, payTo: cfg.payTo }],
