@@ -17,13 +17,14 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck -w api -w infra -w frontend",
     "test": "vitest run",
     "build": "npm run build -w frontend",
-    "synth": "npm run synth -w infra",
-    "deploy": "npm run deploy -w infra",
+    "synth": "npm run synth -w infra --",
+    "deploy": "npm run deploy -w infra --",
     "seller:dev": "tsx seller/src/local.ts",
     "dev:frontend": "npm run dev -w frontend",
     "tarefa": "tsx scripts/tarefa.ts",
     "primeira-compra": "tsx scripts/primeira-compra.ts",
-    "endereco-buyer": "tsx scripts/endereco-buyer.ts"
+    "endereco-buyer": "tsx scripts/endereco-buyer.ts",
+    "destroy": "npm run destroy -w infra --"
   },
   "engines": {
     "node": ">=20"
