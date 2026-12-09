@@ -11,13 +11,19 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "node:crypto";
 import type { Readable } from "node:stream";
-import { atomicoParaUsdc, usdcParaAtomico } from "../buyer/src/orcamento.js";
+import { tetoDeTexto, TETO_MAXIMO } from "../api/src/comum.js";
+import { atomicoParaUsdc } from "../buyer/src/orcamento.js";
 import { arg, saidas } from "./saidas.js";
 
 const s = saidas();
 const pedido = process.argv.slice(2).filter((a, i, v) => !a.startsWith("--") && v[i - 1] !== "--teto").at(-1);
 if (!pedido) throw new Error('Informe o pedido: npm run tarefa:operador -- --teto 0.05 "..."');
-const teto = Number(usdcParaAtomico(arg("teto", "0.05")!));
+// Mesma regra de PUT /config: decimal com ate 6 casas e no maximo TETO_MAXIMO.
+const tetoOuNulo = tetoDeTexto(arg("teto", "0.05"));
+if (tetoOuNulo === null) {
+  throw new Error(`--teto invalido: use um valor entre 0 e ${atomicoParaUsdc(BigInt(TETO_MAXIMO))} USDC (ex.: 0.05)`);
+}
+const teto = tetoOuNulo;
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "us-east-1" }));
 const tarefaId = `op_${randomUUID()}`;

@@ -44,11 +44,13 @@ export default function Painel({ email, aoSair }: { email: string; aoSair: () =>
 
   const [carteira, setCarteira] = useState<Carteira | null>(null);
   const [lendoCarteira, setLendoCarteira] = useState(false);
+  const [erroCarteira, setErroCarteira] = useState("");
   const atualizarCarteira = () => {
     setLendoCarteira(true);
+    setErroCarteira("");
     lerCarteira()
       .then(setCarteira)
-      .catch(() => undefined)
+      .catch((e: unknown) => setErroCarteira(e instanceof Error ? e.message : "Falha ao ler o saldo."))
       .finally(() => setLendoCarteira(false));
   };
   const recarregar = () => {
@@ -124,13 +126,22 @@ export default function Painel({ email, aoSair }: { email: string; aoSair: () =>
           <div>
             <div className="rotulo">Carteira do comprador · Base Sepolia</div>
             <div className="saldo">
-              {carteira ? Number(carteira.saldo_usdc).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 6 }) : "…"}
+              {carteira
+                ? Number(carteira.saldo_usdc).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 6 })
+                : erroCarteira
+                  ? "—"
+                  : "…"}
               <span> USDC de teste</span>
             </div>
             {carteira && (
               <a className="nota" href={carteira.explorador} target="_blank" rel="noreferrer">
                 {carteira.endereco.slice(0, 6)}…{carteira.endereco.slice(-4)} · ver no Basescan
               </a>
+            )}
+            {erroCarteira && (
+              <div className="erro-carteira" role="alert">
+                Não foi possível ler o saldo{carteira ? " atualizado" : ""}: {erroCarteira}
+              </div>
             )}
           </div>
           <button onClick={atualizarCarteira} disabled={lendoCarteira}>

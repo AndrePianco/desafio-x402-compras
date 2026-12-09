@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, extname, join, normalize } from "node:path";
+import { dirname, extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -24,6 +24,12 @@ const TIPOS: Record<string, string> = {
   ".txt": "text/plain; charset=utf-8",
 };
 
+const naoEncontrado = (): APIGatewayProxyResult => ({
+  statusCode: 404,
+  headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+  body: "Nao encontrado.",
+});
+
 export async function handler(evento: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
   const caminho = evento.pathParameters?.proxy ?? "";
 
@@ -46,15 +52,23 @@ export async function handler(evento: APIGatewayProxyEvent): Promise<APIGatewayP
 
   const relativo = normalize(caminho || "index.html").replace(/^([/\\]|\.\.[/\\])+/, "");
   let arquivo = join(PASTA, relativo);
-  if (!arquivo.startsWith(PASTA) || !existsSync(arquivo) || !extname(arquivo)) arquivo = join(PASTA, "index.html");
+  const indice = join(PASTA, "index.html");
+  if (arquivo.startsWith(PASTA + sep) && extname(relativo)) {
+    // Arquivo com extensao que nao existe (ex.: asset de um build antigo): 404, nunca o
+    // index.html, senao o navegador guardaria HTML no lugar de um asset imutavel por um ano.
+    // So servimos texto: um binario lido como utf8 sairia corrompido.
+    if (!existsSync(arquivo) || !TIPOS[extname(arquivo)]) return naoEncontrado();
+  } else {
+    arquivo = indice; // rotas do app (sem extensao) e tentativas de sair da pasta
+  }
   if (!existsSync(arquivo)) {
     return { statusCode: 503, headers: { "Content-Type": "text/plain" }, body: "Frontend nao foi buildado (npm run build)." };
   }
-  const ehAsset = relativo.startsWith("assets");
+  const ehAsset = arquivo !== indice && relativo.startsWith("assets");
   return {
     statusCode: 200,
     headers: {
-      "Content-Type": TIPOS[extname(arquivo)] ?? "application/octet-stream",
+      "Content-Type": TIPOS[extname(arquivo)]!,
       "Cache-Control": ehAsset ? "public, max-age=31536000, immutable" : "no-cache",
       "X-Content-Type-Options": "nosniff",
     },
