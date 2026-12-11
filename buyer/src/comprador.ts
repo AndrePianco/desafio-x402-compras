@@ -85,7 +85,12 @@ export async function comprar(
     body: cfg.metodo === "POST" ? JSON.stringify(corpo ?? {}) : undefined,
   });
 
-  const primeira = await f(url, init());
+  // 5xx antes de qualquer assinatura (ex.: cold start do seller) pode ser repetido sem risco.
+  let primeira = await f(url, init());
+  if (primeira.status >= 500) {
+    await primeira.body?.cancel();
+    primeira = await f(url, init());
+  }
   if (primeira.status !== 402) {
     return { oferta, status: "FALHOU", valorUsdc: null, httpStatus: primeira.status, motivo: "SELLER_NAO_PEDIU_PAGAMENTO" };
   }

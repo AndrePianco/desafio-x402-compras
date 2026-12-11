@@ -24,12 +24,14 @@
     "tarefa": "tsx scripts/tarefa.ts",
     "primeira-compra": "tsx scripts/primeira-compra.ts",
     "endereco-buyer": "tsx scripts/endereco-buyer.ts",
-    "destroy": "npm run destroy -w infra --"
+    "destroy": "npm run destroy -w infra --",
+    "tarefa:operador": "tsx scripts/tarefa-operador.ts"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
+    "@aws-sdk/client-bedrock-agentcore": "^3.1188.0",
     "@aws-sdk/client-cognito-identity-provider": "^3.1187.0",
     "@aws-sdk/client-dynamodb": "^3.1187.0",
     "@aws-sdk/client-lambda": "^3.1187.0",

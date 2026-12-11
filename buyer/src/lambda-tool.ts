@@ -84,6 +84,7 @@ export async function handler(ev: Evento) {
     motivo: compra.motivo,
     transacao: compra.transacao,
     pagador: compra.pagador,
+    http_status: compra.httpStatus,
     rede: "eip155:84532",
   };
   await db.send(new PutCommand({ TableName: env("TABELA_COMPRAS"), Item: registro }));

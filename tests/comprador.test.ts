@@ -103,6 +103,35 @@ describe("comprar (x402 v2 ponta a ponta, facilitador falso)", () => {
     expect(c).toMatchObject({ status: "BLOQUEADA", motivo: "DESTINATARIO_NAO_PERMITIDO" });
   });
 
+  it("5xx do seller antes do 402 e repetido uma vez, sem assinar duas vezes", async () => {
+    let chamadas = 0;
+    const instavel: typeof fetch = async (u, i) => {
+      chamadas++;
+      return chamadas === 1 ? new Response("{}", { status: 503 }) : fetch(u, i);
+    };
+    const antes = assinaturas;
+    const c = await comprar("cupons-publicos", undefined, { ...deps(new Orcamento(usdcParaAtomico("0.05"))), fetch: instavel });
+    expect(c.status).toBe("PAGA");
+    expect(assinaturas - antes).toBe(1);
+  });
+
+  it("seller com facilitador fora do ar responde 503 e se recupera depois", async () => {
+    let fora = true;
+    const fac = express();
+    fac.get("/supported", (_q, r) =>
+      fora
+        ? r.status(500).json({ erro: "fora" })
+        : r.json({ kinds: [{ x402Version: 2, scheme: "exact", network: "eip155:84532" }], extensions: [], signers: {} }),
+    );
+    const app = criarApp({ payTo: PAY_TO, facilitatorUrl: await ouvir(fac) });
+    await expect(app.preparar()).rejects.toThrow();
+    const url = await ouvir(app);
+    expect((await fetch(`${url}/agregador/cupons`)).status).toBe(503);
+    expect((await fetch(`${url}/vitrine`)).status).toBe(200); // rota gratis nao depende do facilitador
+    fora = false;
+    expect((await fetch(`${url}/agregador/cupons`)).status).toBe(402);
+  });
+
   it("vitrine e ofertas sao gratuitas", async () => {
     expect((await fetch(`${sellerUrl}/vitrine`)).status).toBe(200);
     expect((await fetch(`${sellerUrl}/ofertas`)).status).toBe(200);

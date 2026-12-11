@@ -42,6 +42,21 @@ async function erro(r: Response) {
   return new Error(c.erro ?? `Erro HTTP ${r.status}`);
 }
 
+export interface Carteira {
+  endereco: string;
+  rede: string;
+  saldo_usdc: string;
+  explorador: string;
+  lido_em: string;
+}
+
+/** Saldo USDC da carteira do buyer, lido na Base Sepolia pelo backend. */
+export async function lerCarteira(): Promise<Carteira> {
+  const r = await fetch(`${config.apiUrl}/carteira`, { headers: await auth() });
+  if (!r.ok) throw await erro(r);
+  return r.json();
+}
+
 export async function lerTeto(): Promise<{ teto_usdc: string; maximo_usdc: string }> {
   const r = await fetch(`${config.apiUrl}/config`, { headers: await auth() });
   if (!r.ok) throw await erro(r);
