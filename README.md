@@ -199,6 +199,24 @@ Frontend local contra a AWS: `.\scripts\configurar-frontend.ps1; npm run dev:fro
 > [`0x8555E578F2CB0D857efcBa40aA5D403330EFeceE`](https://sepolia.basescan.org/address/0x8555E578F2CB0D857efcBa40aA5D403330EFeceE).
 > Pedido, tools chamadas, compras e resposta de cada tarefa: [`docs/evidencias/cenarios/`](docs/evidencias/cenarios/).
 
+**Prints** ([`docs/evidencias/prints/`](docs/evidencias/prints/)): capturas da saída real dos comandos
+(curl, AWS CLI e RPC da Base Sepolia) e das respostas das tarefas.
+
+| # | Evidência | Print |
+|---|---|---|
+| 1 | HTTP 402 das três rotas pagas, com o `PAYMENT-REQUIRED` decodificado | [01-http-402-tres-rotas.png](docs/evidencias/prints/01-http-402-tres-rotas.png) |
+| 2 | `GET /ofertas` grátis: preço, cobertura e atualização | [02-ofertas-gratis.png](docs/evidencias/prints/02-ofertas-gratis.png) |
+| 3 | Teste de acesso: 401 sem token e contagem das tabelas antes e depois | [03-teste-acesso-401.png](docs/evidencias/prints/03-teste-acesso-401.png) |
+| 4 | Compra autorizada e compra bloqueada (teto 0,03) | [04-compra-autorizada-e-bloqueada.png](docs/evidencias/prints/04-compra-autorizada-e-bloqueada.png) |
+| 5 | CloudTrail: cada `kms:Sign`, só a role de pagamento | [05-cloudtrail-kms-sign.png](docs/evidencias/prints/05-cloudtrail-kms-sign.png) |
+| 6 | Chave KMS `ECC_SECG_P256K1` e o `Deny kms:Sign` da política | [06-kms-custodia.png](docs/evidencias/prints/06-kms-custodia.png) |
+| 7 | Cognito só por convite (`AllowAdminCreateUserOnly = true`) | [07-cognito-somente-convite.png](docs/evidencias/prints/07-cognito-somente-convite.png) |
+| 8 | Recibos on-chain das compras na Base Sepolia | [08-transacoes-base-sepolia.png](docs/evidencias/prints/08-transacoes-base-sepolia.png) |
+| 9 | Cenário Compra útil (entrega) | [09-cenario-compra-util-entrega.png](docs/evidencias/prints/09-cenario-compra-util-entrega.png) |
+| 10 | Cenário Condição alterada (retirada) | [10-cenario-retirada.png](docs/evidencias/prints/10-cenario-retirada.png) |
+| 11 | Cenário Teto insuficiente (frete bloqueado) | [11-cenario-teto-insuficiente.png](docs/evidencias/prints/11-cenario-teto-insuficiente.png) |
+| 12 | Cenário Dados grátis bastam (gasto 0) | [12-cenario-dados-gratis.png](docs/evidencias/prints/12-cenario-dados-gratis.png) |
+
 ### Ofertas HTTP 402 das três rotas
 
 Sem pagamento, cada rota paga devolve **402** com o cabeçalho `PAYMENT-REQUIRED` (x402 v2). As rotas
@@ -211,6 +229,8 @@ grátis respondem 200 sem login:
 | `GET /agregador/cupons` | **402** | 10000 (0,01 USDC) | `eip155:84532` |
 | `POST /loja/cupons/aplicaveis` | **402** | 30000 (0,03 USDC) | `eip155:84532` |
 | `POST /entregas/cotacoes` | **402** | 20000 (0,02 USDC) | `eip155:84532` |
+
+![HTTP 402 das três rotas](docs/evidencias/prints/01-http-402-tres-rotas.png)
 
 ### Compra confirmada na Base Sepolia
 
@@ -225,6 +245,8 @@ buyer para o `payTo` do seller:
 
 A transação é enviada pelo facilitador (relayer `0xd407…f1bf`). O buyer só assina a autorização
 EIP-3009 e não paga gás.
+
+![Recibos on-chain na Base Sepolia](docs/evidencias/prints/08-transacoes-base-sepolia.png)
 
 ### Teste de acesso
 
@@ -244,6 +266,11 @@ x-amzn-ErrorType: UnauthorizedException
 - A Lambda do buyer não tem URL pública (`list-function-url-configs` → `[]`). Só a role do agente
   pode invocá-la, por IAM.
 
+![Teste de acesso: 401 sem token](docs/evidencias/prints/03-teste-acesso-401.png)
+
+O print acima foi tirado depois dos cenários, por isso as tabelas já tinham 22 tarefas e 26 compras.
+Antes e depois das chamadas sem token, as contagens são iguais.
+
 ### Carteira e orçamento
 
 - **Teto fora do chat:** definido por `PUT /config` (Opções avançadas ou `--teto` na CLI) e copiado para
@@ -257,14 +284,22 @@ x-amzn-ErrorType: UnauthorizedException
   `motivo` e `transacao`. Nenhum registro guarda assinatura.
 - **CloudTrail:** cada `Sign` aparece com `eventName = Sign`, `signingAlgorithm = ECDSA_SHA_256`, a chave
   `0f39d59e-…` e o principal `X402Compras-BuyerPagamentoServiceRole…`. Nenhum outro principal aparece.
-  Entre 21:39 e 21:41 UTC houve 14 eventos `Sign`, todos dessa role.
+  Entre 21:39 e 21:43 UTC houve 18 eventos `Sign`, todos dessa role. Na tarefa com teto 0,03, o `Sign`
+  de 21:42:35Z é o do cupom pago. O frete bloqueado às 21:42:37Z não gerou `Sign`.
+
+![Compra autorizada e bloqueada](docs/evidencias/prints/04-compra-autorizada-e-bloqueada.png)
+
+![CloudTrail kms:Sign](docs/evidencias/prints/05-cloudtrail-kms-sign.png)
 
 ---
 
 ## 7. Cenários
 
-Todos os cenários rodaram pela API na AWS (frontend ou `npm run tarefa`), com a conta convidada. O
-"gasto" é o que a tabela `Tarefas` registrou.
+Todos os cenários rodaram pela API na AWS com o access token da conta convidada: `PUT /config` com o
+teto e depois `POST /tarefas`, o mesmo caminho do `npm run tarefa`. O "gasto" é o que a tabela
+`Tarefas` registrou. Prints: [09](docs/evidencias/prints/09-cenario-compra-util-entrega.png),
+[10](docs/evidencias/prints/10-cenario-retirada.png), [11](docs/evidencias/prints/11-cenario-teto-insuficiente.png)
+e [12](docs/evidencias/prints/12-cenario-dados-gratis.png).
 
 | Cenário | Pedido | Teto | Resultado | Evidência |
 |---|---|---:|---|---|
