@@ -1,0 +1,23 @@
+﻿{
+    "nome":  "kpi-q2-nao-primeira-retirada",
+    "pedido":  "Quero 2 unidades do fone fone-bt-x1. Onde sai mais barato com retirada na loja? JÃ¡ comprei antes em todas as lojas.",
+    "inicio":  "2026-12-14T21:37:57.2237426Z",
+    "put_config":  "HTTP 200 {\"teto_usdc\":\"0.050000\"}",
+    "post_tarefas_http":  200,
+    "tarefa_id":  "tar_db509703-8602-4ff9-b11b-c6bf2868a142",
+    "ferramentas":  [
+                        "consultar_gratis {}",
+                        "comprar_cupons_publicos {}"
+                    ],
+    "resultados":  [
+                       "",
+                       "cupons-publicos PAGA 0.010000  0x1862c02eaee1ff9d3728d7e001cc425f2e0b239305e08ca15dfc87106ee5cc1b"
+                   ],
+    "status":  "CONCLUIDA",
+    "teto":  "0.050000",
+    "gasto":  "0.010000",
+    "compras":  [
+                    "cupons-publicos PAGA 0.010000  0x1862c02eaee1ff9d3728d7e001cc425f2e0b239305e08ca15dfc87106ee5cc1b"
+                ],
+    "resposta":  "Vou consultar a vitrine e os cupons para encontrar o melhor preço com retirada.Ótimo! Agora vou comprar os cupons públicos para ver os descontos disponíveis:Perfeito! Agora vou calcular os preços finais com retirada grátis:\n\n**Análise com retirada grátis (você já comprou em todas as lojas):**\n\n| Loja | Preço (2 un.) | Cupom | Desconto | Subtotal | Frete | **Total** | Status |\n|------|---------------|-------|----------|----------|-------|-----------|--------|\n| **A** | R$ 400 | — | — | R$ 400 | R$ 0 | **R$ 400** | Sem retirada grátis ❌ |\n| **B** | R$ 420 | BEMVINDO30 | — | R$ 420 | R$ 0 | **R$ 420** | Só 1ª compra ❌ |\n| **C** | R$ 390 | FONE5 | R$ 19,50 | **R$ 370,50** | R$ 0 | **R$ 370,50** | ✅ |\n\n**Recomendação: Loja C**\n\nA Loja C sai mais barato com **R$ 370,50** (2 unidades com 5% de desconto e retirada grátis). \n\n- Loja A não oferece retirada grátis\n- Loja B tem cupom de R$ 30, mas só vale para primeira compra (você já comprou lá)\n- Loja C aplica 5% de desconto no fone, sem restrição de primeira compra\n\n**Gasto em consultas:** 0,01 USDC (cupons públicos)  \n**Orçamento restante:** 0,04 USDC"
+}

@@ -1,0 +1,23 @@
+﻿{
+    "nome":  "kpi-q2-primeira-retirada",
+    "pedido":  "Quero 2 unidades do fone fone-bt-x1. Onde sai mais barato com retirada na loja? Ã‰ minha primeira compra na loja B.",
+    "inicio":  "2026-12-14T21:37:49.2884656Z",
+    "put_config":  "HTTP 200 {\"teto_usdc\":\"0.050000\"}",
+    "post_tarefas_http":  200,
+    "tarefa_id":  "tar_f0559442-7751-417a-8a70-bcf924990dde",
+    "ferramentas":  [
+                        "consultar_gratis {}",
+                        "comprar_cupons_publicos {}"
+                    ],
+    "resultados":  [
+                       "",
+                       "cupons-publicos PAGA 0.010000  0x208dd8abe5aa2c86d9fdc111e5b29a30279fab800048e33fc3108bee1fa2c582"
+                   ],
+    "status":  "CONCLUIDA",
+    "teto":  "0.050000",
+    "gasto":  "0.010000",
+    "compras":  [
+                    "cupons-publicos PAGA 0.010000  0x208dd8abe5aa2c86d9fdc111e5b29a30279fab800048e33fc3108bee1fa2c582"
+                ],
+    "resposta":  "Vou consultar a vitrine e os cupons para encontrar o melhor preço com retirada.Perfeito! Tenho os dados. Vou calcular o preço final com retirada grátis para cada loja:\n\n**Análise com retirada grátis:**\n\n| Loja | Preço (2 un.) | Cupom | Desconto | Subtotal | Retirada | **Total** | Status |\n|------|---------------|-------|----------|----------|----------|-----------|--------|\n| **A** | 400 | — | — | 400 | ✗ Paga | — | ❌ Sem retirada grátis |\n| **B** | 420 | BEMVINDO30 | -30 | 390 | ✓ Grátis | **390** | ✅ Confirmado |\n| **C** | 390 | FONE5 | -19,50 | 370,50 | ✓ Grátis | **370,50** | ✅ Estimado (regra pública) |\n\n**Recomendação: Loja C por R$ 370,50**\n\nA Loja C sai mais barata mesmo com preço de etiqueta maior, porque o cupom FONE5 (5% em áudio) aplica-se a qualquer compra, não só primeira. A Loja B tem cupom melhor (R$ 30 fixo), mas você já informou que é primeira compra lá, então o BEMVINDO30 vale — ainda assim, C é R$ 19,50 mais barata.\n\n**Dados pagos:** Cupons públicos (0,01 USDC). Nenhuma confirmação foi necessária porque as regras públicas já definem o vencedor.\n\n**Orçamento:** Gasto 0,01 USDC de 0,05 disponíveis. Saldo: 0,04 USDC."
+}
