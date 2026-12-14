@@ -1,0 +1,26 @@
+﻿{
+    "nome":  "kpi-q1-nao-primeira-entrega",
+    "pedido":  "Onde o fone fone-bt-x1 sai mais barato com entrega para o CEP 01310100? JÃ¡ comprei antes em todas as lojas.",
+    "inicio":  "2026-12-14T21:37:08.5062499Z",
+    "put_config":  "HTTP 200 {\"teto_usdc\":\"0.050000\"}",
+    "post_tarefas_http":  200,
+    "tarefa_id":  "tar_ea606454-3a9f-45fe-8eb7-68baa0337599",
+    "ferramentas":  [
+                        "consultar_gratis {}",
+                        "comprar_cupons_publicos {}",
+                        "cotar_frete {\"cep\":\"01310100\",\"finalistas\":[{\"loja\":\"A\",\"subtotal\":200},{\"loja\":\"C\",\"subtotal\":185.25}]}"
+                    ],
+    "resultados":  [
+                       "",
+                       "cupons-publicos PAGA 0.010000  0x1a3263cbfd6bcdf24cd0f5d5f49184565837ed28a6b669c821864bf873815716",
+                       "frete PAGA 0.020000  0x8317b1e651f4cc965c3a9920588d9bcba377b44e95323960e21bd34d45475631"
+                   ],
+    "status":  "CONCLUIDA",
+    "teto":  "0.050000",
+    "gasto":  "0.030000",
+    "compras":  [
+                    "cupons-publicos PAGA 0.010000  0x1a3263cbfd6bcdf24cd0f5d5f49184565837ed28a6b669c821864bf873815716",
+                    "frete PAGA 0.020000  0x8317b1e651f4cc965c3a9920588d9bcba377b44e95323960e21bd34d45475631"
+                ],
+    "resposta":  "Vou ajudar você a encontrar o melhor preço para o fone-bt-x1 com entrega. Deixe-me começar consultando a vitrine e as ofertas.Ótimo! Agora vou buscar os cupons públicos para ver se há descontos disponíveis (você já comprou em todas as lojas, então cupons \"primeira compra\" não valem):Perfeito! Agora vou calcular os preços com os cupons aplicáveis:\n\n**Análise dos cupons:**\n- **Loja A**: Sem cupom público → R$ 200,00\n- **Loja B**: BEMVINDO30 (R$ 30 off) → **NÃO VALE** (só primeira compra e você já comprou)\n- **Loja C**: FONE5 (5% off) → **VALE** (não é só primeira compra) → R$ 195 - R$ 9,75 = **R$ 185,25**\n\nAgora preciso cotar o frete para as finalistas (Loja A e C, já que B tem retirada grátis mas o preço é mais alto):Perfeito! Aqui está o resultado:\n\n| Loja | Preço | Desconto | Frete | **Total** | Status |\n|------|-------|----------|-------|----------|--------|\n| **A** | R$ 200,00 | — | R$ 0,00 | **R$ 200,00** | Confirmado |\n| B | R$ 210,00 | — | Retirada grátis | R$ 210,00 | Sem cupom válido |\n| **C** | R$ 195,00 | -R$ 9,75 (5%) | R$ 22,00 | **R$ 197,25** | Confirmado |\n\n## 🏆 **Recomendação: LOJA A**\n\n**Menor preço final: R$ 200,00** (frete grátis, entrega em 4 dias)\n\nA Loja A sai mais barata porque oferece frete grátis acima de R$ 0, enquanto a Loja C, apesar do desconto de 5%, tem frete de R$ 22,00 que compensa o desconto.\n\n**Resumo de gastos:**\n- Consultas pagas: R$ 0,03 USDC (cupons + frete)\n- Orçamento restante: R$ 0,02 USDC"
+}

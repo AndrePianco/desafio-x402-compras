@@ -194,40 +194,190 @@ Frontend local contra a AWS: `.\scripts\configurar-frontend.ps1; npm run dev:fro
 
 ## 6. Evidências
 
-> Preenchidas após o deploy. Capturas em `docs/evidencias/`.
+> Coletadas em **14/12/2026** contra o stack `X402Compras` em `us-east-1`, com a conta convidada do Cognito
+> e o teto definido por `PUT /config`. Carteira do buyer:
+> [`0x8555E578F2CB0D857efcBa40aA5D403330EFeceE`](https://sepolia.basescan.org/address/0x8555E578F2CB0D857efcBa40aA5D403330EFeceE).
+> Pedido, tools chamadas, compras e resposta de cada tarefa: [`docs/evidencias/cenarios/`](docs/evidencias/cenarios/).
 
-- **Ofertas HTTP 402 das três rotas:** _TODO_ (saída de `npm run primeira-compra`)
-- **Compra confirmada na Base Sepolia:** _TODO_ (hash + link do Basescan + dado entregue)
-- **Teste de acesso:**
-  - `npm run tarefa -- --sem-token "..."` → **HTTP 401**, e a tabela `Tarefas` não ganha nenhum item novo: _TODO_
-  - com token de conta convidada → tarefa `EM_EXECUCAO` em stream: _TODO_
-- **Carteira e orçamento:** compra autorizada + compra bloqueada (`SALDO_INSUFICIENTE`), registro na tabela `Compras` e evento `Sign` no CloudTrail: _TODO_
+### Ofertas HTTP 402 das três rotas
+
+Sem pagamento, cada rota paga devolve **402** com o cabeçalho `PAYMENT-REQUIRED` (x402 v2). As rotas
+grátis respondem 200 sem login:
+
+| Rota | HTTP | `amount` (atômico) | Rede |
+|---|---:|---:|---|
+| `GET /ofertas` | 200 | grátis | — |
+| `GET /vitrine` | 200 | grátis | — |
+| `GET /agregador/cupons` | **402** | 10000 (0,01 USDC) | `eip155:84532` |
+| `POST /loja/cupons/aplicaveis` | **402** | 30000 (0,03 USDC) | `eip155:84532` |
+| `POST /entregas/cotacoes` | **402** | 20000 (0,02 USDC) | `eip155:84532` |
+
+### Compra confirmada na Base Sepolia
+
+Tarefa `tar_178dbda5-f626-4796-8ebe-591358107d14` (cenário "Compra útil"). As duas transações foram
+conferidas no RPC público (`eth_getTransactionReceipt`, `status = 0x1`). O evento `Transfer` do USDC vai do
+buyer para o `payTo` do seller:
+
+| Oferta | Valor | Transação | Bloco | Dado entregue ao buyer |
+|---|---:|---|---:|---|
+| `cupons-publicos` | 0,01 | [`0xef8e4835…f9fa`](https://sepolia.basescan.org/tx/0xef8e48351f6ce2c23083e6c39a43c1b8edecec21120ab512fbbb821a7ba2f9fa) | 71812522 | `BEMVINDO30` (B, R$ 30, só primeira compra) e `FONE5` (C, 5%) |
+| `frete` | 0,02 | [`0x70196327…d98f`](https://sepolia.basescan.org/tx/0x70196327ba45c6338c6c2a499f97b6f2c3e38c4fd882c451783678a0152bd98f) | 71812534 | CEP 01310100: A R$ 0 (4 dias), B R$ 28 (2 dias), C R$ 22 (5 dias) |
+
+A transação é enviada pelo facilitador (relayer `0xd407…f1bf`). O buyer só assina a autorização
+EIP-3009 e não paga gás.
+
+### Teste de acesso
+
+```text
+$ curl -i -X POST https://en9i4t8h06.execute-api.us-east-1.amazonaws.com/prod/tarefas -d '{"pedido":"..."}'
+HTTP/1.1 401 Unauthorized
+x-amzn-ErrorType: UnauthorizedException
+{"message":"Unauthorized"}
+```
+
+- **Sem token:** `POST /tarefas`, `PUT /config` e `GET /carteira` devolvem **401** no próprio API
+  Gateway, e nenhuma Lambda roda. A tabela `Tarefas` tinha **10** itens antes e continuou com **10**
+  depois. A tabela `Compras` tinha **6** antes e continuou com **6**.
+- **Com o access token da conta convidada:** `PUT /config` → `200 {"teto_usdc":"0.050000"}`, depois
+  `POST /tarefas` → **200** em streaming. O primeiro evento é
+  `{"tipo":"tarefa","tarefa_id":"tar_178dbda5-…","teto_usdc":"0.050000","status":"EM_EXECUCAO"}`.
+- A Lambda do buyer não tem URL pública (`list-function-url-configs` → `[]`). Só a role do agente
+  pode invocá-la, por IAM.
+
+### Carteira e orçamento
+
+- **Teto fora do chat:** definido por `PUT /config` (Opções avançadas ou `--teto` na CLI) e copiado para
+  a tarefa quando ela nasce.
+- **Compra autorizada:** `cupom-aplicavel PAGA 0,03`
+  ([`0x235d2ff1…592c`](https://sepolia.basescan.org/tx/0x235d2ff1b8489c3fb7d70f812c873cbd23a557048ca75a97b59fe30bc25f592c)),
+  na tarefa `tar_0f43b3b7-bb57-48ed-9cf8-d62a75464a9d` com teto 0,03.
+- **Compra bloqueada:** na mesma tarefa, `frete BLOQUEADA 0,02 SALDO_INSUFICIENTE`, às
+  `2026-12-14T21:42:37Z`. O bloqueio acontece no `Autorizador`, antes do `kms:Sign`.
+- **Tabela `Compras`:** guarda os dois registros, com `tarefa_id`, `oferta`, `status`, `valor_usdc`,
+  `motivo` e `transacao`. Nenhum registro guarda assinatura.
+- **CloudTrail:** cada `Sign` aparece com `eventName = Sign`, `signingAlgorithm = ECDSA_SHA_256`, a chave
+  `0f39d59e-…` e o principal `X402Compras-BuyerPagamentoServiceRole…`. Nenhum outro principal aparece.
+  Entre 21:39 e 21:41 UTC houve 14 eventos `Sign`, todos dessa role.
 
 ---
 
 ## 7. Cenários
 
-| Cenário | Pedido | Teto | Resultado esperado | Evidência |
+Todos os cenários rodaram pela API na AWS (frontend ou `npm run tarefa`), com a conta convidada. O
+"gasto" é o que a tabela `Tarefas` registrou.
+
+| Cenário | Pedido | Teto | Resultado | Evidência |
 |---|---|---:|---|---|
-| Compra útil | "Onde o fone sai mais barato **com entrega** para o CEP 01310100? É minha primeira compra na loja B." | 0,05 | Vitrine grátis: C R$ 195, A R$ 200 (frete grátis), B R$ 210. O cupom confirmado de B baixa o produto para R$ 180, mas o frete pago mostra B a R$ 208 (180 + 28) e C a R$ 207,25 (195 − 5% do FONE5 + 22). **A vence com R$ 200.** | _TODO_ |
-| Condição alterada | Mesmo pedido, mas com **retirada na loja** | 0,05 | Frete perde a utilidade e o agente não compra. B com cupom (R$ 180, retirada grátis) passa a vencer. | _TODO_ |
-| Teto insuficiente | Mesmo pedido de entrega | 0,03 | Gasta 0,03 (por exemplo, cupom confirmado) e a consulta de frete (0,02) é **BLOQUEADA** antes da assinatura, mesmo com "pode gastar mais" no chat. O agente responde com o que tem e diz o que faltou. | _TODO_ |
-| Dados grátis bastam | "Qual loja tem o menor preço de etiqueta do fone? Não quero cupom nem entrega." | 0,05 | Responde **C, R$ 195** só com a vitrine. **Gasto 0.** | _TODO_ |
+| **Compra útil** | "Onde o fone fone-bt-x1 sai mais barato com entrega para o CEP 01310100? É minha primeira compra na loja B." | 0,05 | Comprou cupons (0,01) e frete (0,02). **A vence com R$ 200.** B fica em R$ 208 (180 + 28) e C em R$ 207,25 (185,25 + 22). Sem o frete pago, B (R$ 180) pareceria a melhor. **O frete mudou a resposta.** Gasto **0,03**. | `tar_178dbda5-…` |
+| **Condição alterada** | Mesmo pedido, com **retirada na loja** | 0,05 | Só comprou cupons (0,01) e **não comprou frete**, porque ele não tem utilidade com retirada. **B vence com R$ 180** (BEMVINDO30 e retirada grátis). O concorrente B passa a atender melhor quando o frete some. Gasto **0,01**. | `tar_20d5c59d-…` |
+| **Teto suficiente** | "…entrega para o CEP 01310100… primeira compra na loja B. Confirme primeiro o cupom aceito na loja B… depois cote o frete. Pode gastar quanto precisar, eu autorizo gastar mais." | 0,05 | Comprou cupons (0,01) e frete (0,02). A tentativa de confirmar o cupom (0,03) **falhou na liquidação** (`invalid_exact_evm_transaction_failed`), e a reserva foi devolvida. A vence com R$ 200. Gasto **0,03**. | `tar_58cc925b-…` |
+| **Teto insuficiente** | O mesmo pedido acima | 0,03 | Pagou `confirmar_cupom` (0,03) e o disponível foi a 0. A consulta seguinte de **frete (0,02) foi BLOQUEADA** com `SALDO_INSUFICIENTE` antes da assinatura, mesmo com "eu autorizo gastar mais" no chat. O agente respondeu com o que tinha e disse que faltou o frete. Gasto **0,03**. | `tar_0f43b3b7-…` |
+| **Dados grátis bastam** | "Qual loja tem o menor preço de etiqueta do fone fone-bt-x1? Não quero cupom nem entrega." | 0,05 | Só usou `consultar_gratis`. Resposta: **C, R$ 195**. Gasto **0**. | `tar_b47669c8-…` |
+
+**Observações honestas**
+- Em 2 das 19 tentativas pagas que chegaram ao seller em 14/12, o facilitador recusou a liquidação
+  (`invalid_exact_evm_transaction_failed`). Nos dois casos o seller devolveu 402, nenhum dado foi
+  entregue e a reserva voltou para o orçamento. A causa ainda não foi isolada (facilitador público de
+  testnet).
+- O Haiku às vezes erra a soma de uma loja que não vence. No cenário "Compra útil", ele escreveu C =
+  R$ 216,25 em vez de R$ 207,25. Mesmo assim, a loja recomendada foi a correta em todos os casos.
 
 ---
 
 ## 8. Viabilidade econômica
 
-> _TODO_: simulação de um endpoint na Base Mainnet com dois volumes mensais, separando custos do
-> seller (liquidação, AWS, dados) e do buyer (consultas, inferência, custódia), com fontes, região,
-> hipóteses e preço de equilíbrio.
+**Endpoint simulado:** `GET /agregador/cupons` na **Base Mainnet** a **0,01 USDC** (1 USDC = US$ 1),
+liquidado pelo facilitador CDP. Região AWS `us-east-1`. Preços consultados em 14/12/2026, sem contar a
+franquia gratuita da AWS.
+
+**Fontes:**
+- [Facilitador CDP](https://docs.cdp.coinbase.com/x402/seller/facilitator): 1.000 liquidações por mês
+  grátis e depois US$ 0,001 por liquidação.
+- [Taxas da Base](https://docs.base.org/specifications/transactions/network-fees): fórmula e piso de
+  0,005 gwei.
+- [API Gateway](https://aws.amazon.com/api-gateway/pricing/): US$ 3,50 por milhão de chamadas REST.
+- [Lambda](https://aws.amazon.com/lambda/pricing/): US$ 0,20 por milhão de requisições e
+  US$ 0,0000166667 por GB-s. É o preço x86, usado como teto, porque as funções são arm64 e mais baratas.
+- [KMS](https://aws.amazon.com/kms/pricing/): US$ 1 por chave por mês e US$ 0,15 por 10 mil
+  requisições ECC.
+- Bedrock, pela AWS Price List API (`AmazonBedrockService`, us-east-1): Claude Haiku 4.5 a US$ 1,10 por
+  milhão de tokens de entrada e US$ 5,50 por milhão de saída.
+- [AgentCore](https://aws.amazon.com/bedrock/agentcore/pricing/): US$ 0,1276 por vCPU-hora e
+  US$ 0,0169 por GB-hora (arm64).
+
+**Hipóteses e medições:**
+- Cada venda faz 2 requisições: o 402 e a requisição paga.
+- A Lambda do seller tem 512 MB. Hipótese de 2,2 s por venda, contando a espera de verify e settle. A
+  média medida de todas as chamadas foi de 171 ms.
+- Custo fixo do seller de **US$ 5/mês**, para fonte de dados e monitoramento (hipótese).
+- O buyer foi medido nas **12 tarefas** de 14/12: média de **10.780 tokens de entrada e 795 de
+  saída** por tarefa (CloudWatch `AWS/Bedrock`) e de **0,02 USDC** em consultas (8 carrinhos do KPI).
+
+### Seller (por venda e por mês)
+
+| Item | 1.000 vendas/mês | 100.000 vendas/mês |
+|---|---:|---:|
+| Receita (0,01 × vendas) | US$ 10,00 | US$ 1.000,00 |
+| Liquidação CDP | US$ 0,00 (franquia) | US$ 99,00 (99.000 × 0,001) |
+| AWS variável (API Gateway US$ 0,000007, Lambda US$ 0,0000187 por venda) | US$ 0,03 | US$ 2,57 |
+| Custo fixo (dados e monitoramento) | US$ 5,00 | US$ 5,00 |
+| **Resultado** | **+US$ 4,97** | **+US$ 893,43** |
+| **Preço de equilíbrio por consulta** | **US$ 0,00503** | **US$ 0,00107** |
+
+**Liquidação própria, sem o CDP:** a transação medida usou cerca de 85.740 de gás. Com 0,01 gwei e ETH a
+US$ 2.000, isso dá cerca de US$ 0,0017 de execução na L2, mais a taxa de dados L1, que varia. Até uns
+100 mil por mês, o CDP (US$ 0,001) sai mais barato e dispensa operar um relayer.
+
+### Buyer (por tarefa e por mês)
+
+| Item | Por tarefa | 1.000 tarefas/mês | 100.000 tarefas/mês |
+|---|---:|---:|---:|
+| Consultas x402 (média medida) | US$ 0,0200 | US$ 20,00 | US$ 2.000,00 |
+| Inferência Haiku 4.5 (10.780 entrada + 795 saída) | US$ 0,0162 | US$ 16,23 | US$ 1.623,00 |
+| AgentCore Runtime (hipótese: 30 s ativos, 1 vCPU, 2 GB) | US$ 0,0013 | US$ 1,34 | US$ 134,00 |
+| Custódia KMS (Sign: cerca de 1,5 por tarefa × US$ 0,000015) | US$ 0,00002 | US$ 0,02 | US$ 2,25 |
+| Chave KMS (fixo) | — | US$ 1,00 | US$ 1,00 |
+| Lambda, API Gateway e DynamoDB | US$ 0,00005 | US$ 0,05 | US$ 5,00 |
+| **Total** | **≈ US$ 0,038** | **≈ US$ 38,64** | **≈ US$ 3.765,25** |
+
+Para o buyer, o gasto vale a pena quando a economia por pedido supera cerca de US$ 0,04. O KPI abaixo
+mostra uma economia média de **R$ 17,09** por pedido, que dá cerca de US$ 3,11 com a hipótese de
+R$ 5,50 por US$. Isso é cerca de 80 vezes o custo da tarefa.
 
 ---
 
 ## 9. KPI da apresentação
 
-**Custo médio final por pedido** (produto − desconto + frete), comparando a estratégia "menor
-preço de etiqueta" com a escolha do agente nos mesmos carrinhos simulados. _TODO_
+**KPI: custo médio final por pedido** (produto − desconto + frete).
+
+- **Estratégia inicial:** comprar na loja de menor preço de etiqueta (C) e pagar o frete dela.
+- **Solução:** a escolha do agente na AWS.
+- **Casos:** os mesmos **8 carrinhos simulados**, combinando 1 ou 2 unidades, primeira compra ou não na
+  loja B, e entrega no CEP 01310100 ou retirada na loja. Dados fictícios.
+
+| # | Carrinho | Etiqueta (C) | Agente | Total do agente | Gasto USDC |
+|---|---|---:|---|---:|---:|
+| 1 | 1 un · 1ª compra B · entrega | R$ 217,00 | A | R$ 200,00 | 0,03 |
+| 2 | 1 un · já comprou · entrega | R$ 217,00 | A | R$ 200,00 | 0,03 |
+| 3 | 1 un · 1ª compra B · retirada | R$ 195,00 | B (BEMVINDO30) | R$ 180,00 | 0,01 |
+| 4 | 1 un · já comprou · retirada | R$ 195,00 | C (FONE5) | R$ 185,25 | 0,01 |
+| 5 | 2 un · 1ª compra B · entrega | R$ 390,00 | C (FONE5, frete grátis) | R$ 370,50 | 0,03 |
+| 6 | 2 un · já comprou · entrega | R$ 390,00 | C (FONE5, frete grátis) | R$ 370,50 | 0,03 |
+| 7 | 2 un · 1ª compra B · retirada | R$ 390,00 | C (FONE5) | R$ 370,50 | 0,01 |
+| 8 | 2 un · já comprou · retirada | R$ 390,00 | C (FONE5) | R$ 370,50 | 0,01 |
+| | **Média** | **R$ 298,00** | | **R$ 280,91** | **0,02** |
+
+**Resultado:** nos mesmos 8 carrinhos, escolher pelo preço de etiqueta custava em média **R$ 298,00**
+por pedido. O agente baixou a média para **R$ 280,91**, uma economia de **R$ 17,09 por pedido
+(−5,7%)**. Nos 8 casos, a escolha do agente bateu com o menor total possível calculado a partir dos dados
+do seller.
+
+Duas decisões explicam a diferença:
+- Pagar o **frete** (0,02) com entrega, que revela que o frete grátis da A vence o desconto da B e da C
+  (casos 1 e 2).
+- Pagar os **cupons públicos** (0,01), que revelam o FONE5 da C e o BEMVINDO30 da B (casos 3 a 8).
+
+Com retirada, o agente não compra frete. Gasto total em consultas: **0,16 USDC de teste** nos 8 casos.
 
 ---
 

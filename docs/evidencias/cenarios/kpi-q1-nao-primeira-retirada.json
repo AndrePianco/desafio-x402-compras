@@ -1,0 +1,23 @@
+﻿{
+    "nome":  "kpi-q1-nao-primeira-retirada",
+    "pedido":  "Onde o fone fone-bt-x1 sai mais barato com retirada na loja? JÃ¡ comprei antes em todas as lojas.",
+    "inicio":  "2026-12-14T21:37:19.3628051Z",
+    "put_config":  "HTTP 200 {\"teto_usdc\":\"0.050000\"}",
+    "post_tarefas_http":  200,
+    "tarefa_id":  "tar_9022f379-8c86-4919-ba26-cf46b89e6907",
+    "ferramentas":  [
+                        "consultar_gratis {}",
+                        "comprar_cupons_publicos {}"
+                    ],
+    "resultados":  [
+                       "",
+                       "cupons-publicos PAGA 0.010000  0x77e36a6ebd73d4436621c2b15be2a78fac36860d5c96e3e0d0fef2aadf21f7b7"
+                   ],
+    "status":  "CONCLUIDA",
+    "teto":  "0.050000",
+    "gasto":  "0.010000",
+    "compras":  [
+                    "cupons-publicos PAGA 0.010000  0x77e36a6ebd73d4436621c2b15be2a78fac36860d5c96e3e0d0fef2aadf21f7b7"
+                ],
+    "resposta":  "Vou consultar a vitrine para você.Ótimo! Você quer retirada na loja. Vou filtrar as lojas que oferecem retirada grátis:\n\n- **Loja B**: R$ 210 (retirada grátis) ✓\n- **Loja C**: R$ 195 (retirada grátis) ✓\n- **Loja A**: R$ 200 (sem retirada grátis) ✗\n\nComo você já comprou em todas as lojas, não há cupom de primeira compra. Vou comprar os cupons públicos para ver se há descontos aplicáveis.Perfeito! Encontrei cupons públicos:\n\n- **Loja B**: BEMVINDO30 (R$ 30 off) — **mas é só primeira compra**, você já comprou lá, então **não vale**.\n- **Loja C**: FONE5 (5% off) — **vale para você**, sem restrição de primeira compra.\n\n**Cálculo com retirada grátis:**\n\n| Loja | Preço | Desconto | Frete | **Total** |\n|------|-------|----------|-------|----------|\n| **B** | R$ 210 | — | R$ 0 | **R$ 210** |\n| **C** | R$ 195 | -R$ 9,75 (5%) | R$ 0 | **R$ 185,25** ✓ |\n\n**Recomendação: Loja C por R$ 185,25** (estimado pela regra pública do cupom FONE5).\n\n**Resumo:**\n- Cupom BEMVINDO30 da Loja B não se aplica (você já comprou lá).\n- Cupom FONE5 da Loja C economiza R$ 9,75.\n- Gasto em consultas: **0,01 USDC** | Saldo restante: 0,04 USDC."
+}

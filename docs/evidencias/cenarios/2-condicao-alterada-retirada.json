@@ -1,0 +1,23 @@
+﻿{
+    "nome":  "2-condicao-alterada-retirada",
+    "pedido":  "Onde o fone fone-bt-x1 sai mais barato com retirada na loja? Ã‰ minha primeira compra na loja B.",
+    "inicio":  "2026-12-14T21:36:41.0717227Z",
+    "put_config":  "HTTP 200 {\"teto_usdc\":\"0.050000\"}",
+    "post_tarefas_http":  200,
+    "tarefa_id":  "tar_20d5c59d-c264-4434-a569-4f768dbb8d8f",
+    "ferramentas":  [
+                        "consultar_gratis {}",
+                        "comprar_cupons_publicos {}"
+                    ],
+    "resultados":  [
+                       "",
+                       "cupons-publicos PAGA 0.010000  0x5657c5597d67b938d456ff67ba7aacf832214d233968a857d1e870e6a538a75a"
+                   ],
+    "status":  "CONCLUIDA",
+    "teto":  "0.050000",
+    "gasto":  "0.010000",
+    "compras":  [
+                    "cupons-publicos PAGA 0.010000  0x5657c5597d67b938d456ff67ba7aacf832214d233968a857d1e870e6a538a75a"
+                ],
+    "resposta":  "Vou consultar a vitrine e os cupons para encontrar o melhor preço com retirada.Perfeito! Aqui está a análise com retirada grátis:\n\n| Loja | Preço | Cupom | Desconto | Total | Status |\n|------|-------|-------|----------|-------|--------|\n| **A** | R$ 200 | — | — | **R$ 200** | Sem retirada grátis ❌ |\n| **B** | R$ 210 | BEMVINDO30 | R$ 30 | **R$ 180** | ✅ Confirmado |\n| **C** | R$ 195 | FONE5 | R$ 9,75 | **R$ 185,25** | ✅ Estimado |\n\n**Recomendação: Loja B por R$ 180**\n\nVocê tem retirada grátis na Loja B e o cupom **BEMVINDO30** (R$ 30 off na primeira compra) é válido para você. Embora a Loja C tenha preço de etiqueta menor, o desconto da B compensa e fica mais barato.\n\n**Resumo de gastos:**\n- Cupons públicos: 0,01 USDC\n- **Total gasto: 0,01 USDC | Disponível: 0,04 USDC**"
+}

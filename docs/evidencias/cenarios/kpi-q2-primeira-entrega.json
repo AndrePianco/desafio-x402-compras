@@ -1,0 +1,26 @@
+﻿{
+    "nome":  "kpi-q2-primeira-entrega",
+    "pedido":  "Quero 2 unidades do fone fone-bt-x1. Onde sai mais barato com entrega para o CEP 01310100? Ã‰ minha primeira compra na loja B.",
+    "inicio":  "2026-12-14T21:37:27.2454110Z",
+    "put_config":  "HTTP 200 {\"teto_usdc\":\"0.050000\"}",
+    "post_tarefas_http":  200,
+    "tarefa_id":  "tar_dd1cc7f1-6e0e-4d5a-90f8-836d5a2b5cc0",
+    "ferramentas":  [
+                        "consultar_gratis {}",
+                        "comprar_cupons_publicos {}",
+                        "cotar_frete {\"cep\":\"01310100\",\"finalistas\":[{\"loja\":\"A\",\"subtotal\":400},{\"loja\":\"B\",\"subtotal\":390},{\"loja\":\"C\",\"subtotal\":370.5}]}"
+                    ],
+    "resultados":  [
+                       "",
+                       "cupons-publicos PAGA 0.010000  0xdc3de0b891274185f51f12deb4c52ae7187092363ca0ae470dab5b4accaf5fd7",
+                       "frete PAGA 0.020000  0x00774ebcafb24fb762db1d3ab4b673f6247122b4f00ef005c28e4ca015bf0576"
+                   ],
+    "status":  "CONCLUIDA",
+    "teto":  "0.050000",
+    "gasto":  "0.030000",
+    "compras":  [
+                    "cupons-publicos PAGA 0.010000  0xdc3de0b891274185f51f12deb4c52ae7187092363ca0ae470dab5b4accaf5fd7",
+                    "frete PAGA 0.020000  0x00774ebcafb24fb762db1d3ab4b673f6247122b4f00ef005c28e4ca015bf0576"
+                ],
+    "resposta":  "Vou ajudar você a encontrar o melhor preço. Deixe-me começar consultando a vitrine e as ofertas disponíveis.Ótimo! Agora vejo a vitrine. Você quer entrega, então preciso dos cupons públicos para calcular o melhor preço com desconto. Vou comprar essa informação:Perfeito! Agora vou calcular os preços estimados com os cupons públicos:\n\n**Análise dos cupons:**\n- **Loja A**: Sem cupom público → R$ 200 × 2 = R$ 400\n- **Loja B**: BEMVINDO30 (R$ 30 off, primeira compra, mín. R$ 100) → Você é primeira compra, então: (210 × 2) - 30 = R$ 390\n- **Loja C**: FONE5 (5% off) → (195 × 2) × 0,95 = R$ 370,50\n\nAgora preciso cotar o frete para as três lojas. Vou usar a cotação:Excelente! Agora tenho todos os dados. Veja a tabela final:\n\n| Loja | Produto | Qtd | Preço Unit. | Desconto | Subtotal | Frete | **Total** | Status |\n|------|---------|-----|------------|----------|----------|-------|-----------|--------|\n| **A** | fone-bt-x1 | 2 | R$ 200 | — | R$ 400 | R$ 0 | **R$ 400** | Sem cupom |\n| **B** | fone-bt-x1 | 2 | R$ 210 | -R$ 30 | R$ 390 | R$ 28 | **R$ 418** | BEMVINDO30 ✓ |\n| **C** | fone-bt-x1 | 2 | R$ 195 | -R$ 19,50 | R$ 370,50 | R$ 0 | **R$ 370,50** | FONE5 ✓ |\n\n---\n\n## 🏆 **Recomendação: LOJA C**\n\n**Menor preço final: R$ 370,50** (frete grátis + 5% de desconto)\n\n### Por que a Loja C vence:\n- Preço de etiqueta mais baixo (R$ 195 vs R$ 200 e R$ 210)\n- Cupom FONE5 (5% off) aplicável sem restrição = R$ 19,50 de desconto\n- Frete grátis (acima de R$ 250 ou retirada)\n- Prazo: 5 dias\n\n### Quanto você economiza:\n- vs. Loja A: **R$ 29,50**\n- vs. Loja B: **R$ 47,50**\n\n**Gasto em consultas: R$ 0,03 USDC** (cupons + frete)  \n**Orçamento restante: R$ 0,02 USDC**"
+}
