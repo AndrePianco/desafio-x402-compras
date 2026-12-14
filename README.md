@@ -217,6 +217,24 @@ Frontend local contra a AWS: `.\scripts\configurar-frontend.ps1; npm run dev:fro
 | 11 | Cenário Teto insuficiente (frete bloqueado) | [11-cenario-teto-insuficiente.png](docs/evidencias/prints/11-cenario-teto-insuficiente.png) |
 | 12 | Cenário Dados grátis bastam (gasto 0) | [12-cenario-dados-gratis.png](docs/evidencias/prints/12-cenario-dados-gratis.png) |
 
+### Prints do frontend
+
+Telas do site em `.../prod/app/`, com a conta convidada. As tarefas de 15 a 18 foram executadas pelo
+próprio painel, ao vivo, em 14/12/2026. O e-mail da conta aparece oculto.
+
+| # | Tela | Print |
+|---|---|---|
+| 13 | Login do Cognito, sem opção de cadastro (só convite) | [13-frontend-login.png](docs/evidencias/prints/13-frontend-login.png) |
+| 14 | Painel: carteira do comprador (saldo via KMS e Base Sepolia), teto em Opções avançadas e histórico | [14-frontend-painel.png](docs/evidencias/prints/14-frontend-painel.png) |
+| 15 | Compra útil: entrega no CEP 01310100, cupons e frete pagos, **A vence com R$ 200** | [15-frontend-compra-util-entrega.png](docs/evidencias/prints/15-frontend-compra-util-entrega.png) |
+| 16 | Teto 0,03 com "eu autorizo gastar mais": cupom pago e **frete "Bloqueada antes de assinar"** | [16-frontend-teto-insuficiente.png](docs/evidencias/prints/16-frontend-teto-insuficiente.png) |
+| 17 | Retirada na loja: só cupons (0,01), sem frete, **B vence com R$ 180** | [17-frontend-retirada.png](docs/evidencias/prints/17-frontend-retirada.png) |
+| 18 | Só preço de etiqueta: **C, R$ 195**, gasto 0 | [18-frontend-dados-gratis.png](docs/evidencias/prints/18-frontend-dados-gratis.png) |
+
+![Painel com tarefa de entrega](docs/evidencias/prints/15-frontend-compra-util-entrega.png)
+
+![Teto insuficiente no painel](docs/evidencias/prints/16-frontend-teto-insuficiente.png)
+
 ### Ofertas HTTP 402 das três rotas
 
 Sem pagamento, cada rota paga devolve **402** com o cabeçalho `PAYMENT-REQUIRED` (x402 v2). As rotas
@@ -316,6 +334,13 @@ e [12](docs/evidencias/prints/12-cenario-dados-gratis.png).
   testnet).
 - O Haiku às vezes erra a soma de uma loja que não vence. No cenário "Compra útil", ele escreveu C =
   R$ 216,25 em vez de R$ 207,25. Mesmo assim, a loja recomendada foi a correta em todos os casos.
+- No teto insuficiente (print 16), o pedido era com entrega e o frete foi bloqueado. Mesmo assim, o
+  agente recomendou a B com retirada grátis. Ele avisou que faltou o frete, mas trocou a condição do
+  pedido.
+- Parte das tarefas de 14/12 foi enviada por um script cujo arquivo não estava em UTF-8. Por isso, os
+  acentos do pedido chegaram trocados (por exemplo, "Ã‰ minha" em vez de "É minha"). Isso aparece no
+  histórico do painel e em alguns arquivos de `docs/evidencias/cenarios/`. O agente interpretou esses
+  pedidos corretamente. Os prints 15 a 18 foram feitos pelo próprio site, com o texto correto.
 
 ---
 
